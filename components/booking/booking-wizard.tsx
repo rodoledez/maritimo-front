@@ -648,7 +648,9 @@ function Step2({
 // ─────────────────────────────────────────────────────────
 function Step3({ mode }: { mode: "admin" | "client" }) {
   const form = useFormFromCtx();
-  const { data: clients = [], isLoading: loadingClients } = useClients();
+  const { data: clients = [], isLoading: loadingClients } = useClients({
+    enabled: mode === "admin",
+  });
   const { data: commodities = [], isLoading: loadingCom } = useCommodities();
   const { data: containers = [], isLoading: loadingCt } = useTypeContainers();
   const isCheckHumidity = useWatch({
@@ -964,7 +966,7 @@ function Step4Review({
 }) {
   const form = useFormFromCtx();
   const v = form.getValues();
-  const { data: clients = [] } = useClients();
+  const { data: clients = [] } = useClients({ enabled: mode === "admin" });
   const clientName =
     mode === "admin"
       ? clients.find((c) => Number(c.id) === Number(v.clientId))?.name ?? "—"

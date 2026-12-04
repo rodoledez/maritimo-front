@@ -19,10 +19,15 @@ import type { Client } from "@/types/domain";
 
 const CLIENTS_KEY = ["clients"] as const;
 
-export function useClients() {
+/**
+ * `GET /clients` is staff-only: the backend answers 403 to customer users, so
+ * screens shared with the customer portal pass `enabled: false` there.
+ */
+export function useClients(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: CLIENTS_KEY,
     queryFn: listClients,
+    enabled: options?.enabled ?? true,
   });
 }
 
