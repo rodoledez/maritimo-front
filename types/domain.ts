@@ -37,6 +37,20 @@ export type ContactAuditUser = {
   username?: string | null;
 };
 
+/** A client's key for the read-only public API (`/api/v1`). The secret is never returned after creation. */
+export type ClientApiKey = {
+  id: number | string;
+  clientId: number | string;
+  name: string;
+  /** Non-secret part of the key (`acm_<prefix>_…`), to tell keys apart. */
+  prefix: string;
+  lastUsedAt?: string | null;
+  expiresAt?: string | null;
+  revokedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+};
+
 export type ClientContact = {
   id: number | string;
   clientId?: number | string;

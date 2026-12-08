@@ -37,6 +37,7 @@ import { isApiError } from "@/types/api";
 import type { Client } from "@/types/domain";
 
 import { ClientContactsSection } from "./client-contacts-section";
+import { ClientApiKeysSection } from "./client-api-keys-section";
 
 const clientSchema = z.object({
   name: z.string().min(1, "Debe ingresar nombre empresa"),
@@ -397,6 +398,13 @@ export function ClientFormDialog({
           <section className="space-y-4">
             <FieldSectionTitle>Contactos</FieldSectionTitle>
             <ClientContactsSection clientId={editing.id} />
+          </section>
+        )}
+
+        {isEditing && editing && (
+          <section className="space-y-4">
+            <FieldSectionTitle>API de clientes</FieldSectionTitle>
+            <ClientApiKeysSection clientId={editing.id} />
           </section>
         )}
 
