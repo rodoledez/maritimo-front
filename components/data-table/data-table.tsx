@@ -13,6 +13,7 @@ import {
 import { ArrowUpDown, Download, Inbox, Search } from "lucide-react";
 import { useState } from "react";
 
+import { TopScrollbar } from "@/components/data-table/top-scrollbar";
 import { cn } from "@/lib/utils";
 import { downloadCsv } from "@/lib/utils/export-csv";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,8 @@ type DataTableProps<TData, TValue> = {
   exportFileName?: string;
   serverPagination?: ServerPagination;
   serverSearch?: ServerSearch;
+  /** Barra de scroll horizontal también arriba (tablas anchas y largas). */
+  topScrollbar?: boolean;
 };
 
 export function DataTable<TData, TValue>({
@@ -99,6 +102,7 @@ export function DataTable<TData, TValue>({
   exportFileName = "export",
   serverPagination,
   serverSearch,
+  topScrollbar = false,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -213,6 +217,109 @@ export function DataTable<TData, TValue>({
     </Button>
   ) : null;
 
+  const tableElement = (
+    <Table>
+      <TableHeader>
+        {table.getHeaderGroups().map((headerGroup) => (
+          <TableRow key={headerGroup.id}>
+            {headerGroup.headers.map((header) => {
+              const canSort = header.column.getCanSort();
+              const align = readAlign(header.column.columnDef.meta);
+              const isActions = header.column.id === "actions";
+              return (
+                <TableHead
+                  key={header.id}
+                  className={cn(
+                    "h-11 px-3",
+                    align === "right" && "text-right",
+                    align === "center" && "text-center",
+                    isActions &&
+                      "sticky right-0 z-20 bg-card shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.15)]",
+                  )}
+                >
+                  {header.isPlaceholder ? null : canSort ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-2 h-8 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
+                      onClick={header.column.getToggleSortingHandler()}
+                    >
+                      {flexRender(
+                        header.column.columnDef.header,
+                        header.getContext()
+                      )}
+                      <ArrowUpDown className="ml-1 h-3 w-3" />
+                    </Button>
+                  ) : (
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {flexRender(
+                        header.column.columnDef.header,
+                        header.getContext()
+                      )}
+                    </span>
+                  )}
+                </TableHead>
+              );
+            })}
+          </TableRow>
+        ))}
+      </TableHeader>
+      <TableBody>
+        {isLoading ? (
+          Array.from({ length: skeletonRows }).map((_, i) => (
+            <TableRow key={`skeleton-${i}`}>
+              {columns.map((_col, j) => (
+                <TableCell key={j} className="px-3 py-2">
+                  <Skeleton className="h-4 w-full" />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))
+        ) : table.getRowModel().rows.length ? (
+          table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id} className="group">
+              {row.getVisibleCells().map((cell) => {
+                const align = readAlign(cell.column.columnDef.meta);
+                const isActions = cell.column.id === "actions";
+                return (
+                  <TableCell
+                    key={cell.id}
+                    className={cn(
+                      "px-3 py-2",
+                      align === "right" && "text-right tabular-nums",
+                      align === "center" && "text-center",
+                      isActions &&
+                        "sticky right-0 z-10 bg-card shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.15)] group-hover:bg-muted/50",
+                    )}
+                  >
+                    {flexRender(
+                      cell.column.columnDef.cell,
+                      cell.getContext()
+                    )}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+          ))
+        ) : (
+          <TableRow>
+            <TableCell
+              colSpan={columns.length}
+              className="py-12 text-center"
+            >
+              {emptyState ?? (
+                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                  <Inbox className="h-8 w-8" />
+                  <p className="text-sm">{emptyMessage}</p>
+                </div>
+              )}
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  );
+
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -258,106 +365,11 @@ export function DataTable<TData, TValue>({
         )}
       </div>
       <div className="rounded-lg border bg-card">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  const canSort = header.column.getCanSort();
-                  const align = readAlign(header.column.columnDef.meta);
-                  const isActions = header.column.id === "actions";
-                  return (
-                    <TableHead
-                      key={header.id}
-                      className={cn(
-                        "h-11 px-3",
-                        align === "right" && "text-right",
-                        align === "center" && "text-center",
-                        isActions &&
-                          "sticky right-0 z-20 bg-card shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.15)]",
-                      )}
-                    >
-                      {header.isPlaceholder ? null : canSort ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="-ml-2 h-8 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
-                          onClick={header.column.getToggleSortingHandler()}
-                        >
-                          {flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                          <ArrowUpDown className="ml-1 h-3 w-3" />
-                        </Button>
-                      ) : (
-                        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                        </span>
-                      )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: skeletonRows }).map((_, i) => (
-                <TableRow key={`skeleton-${i}`}>
-                  {columns.map((_col, j) => (
-                    <TableCell key={j} className="px-3 py-2">
-                      <Skeleton className="h-4 w-full" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="group">
-                  {row.getVisibleCells().map((cell) => {
-                    const align = readAlign(cell.column.columnDef.meta);
-                    const isActions = cell.column.id === "actions";
-                    return (
-                      <TableCell
-                        key={cell.id}
-                        className={cn(
-                          "px-3 py-2",
-                          align === "right" && "text-right tabular-nums",
-                          align === "center" && "text-center",
-                          isActions &&
-                            "sticky right-0 z-10 bg-card shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.15)] group-hover:bg-muted/50",
-                        )}
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="py-12 text-center"
-                >
-                  {emptyState ?? (
-                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                      <Inbox className="h-8 w-8" />
-                      <p className="text-sm">{emptyMessage}</p>
-                    </div>
-                  )}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+        {topScrollbar ? (
+          <TopScrollbar>{tableElement}</TopScrollbar>
+        ) : (
+          tableElement
+        )}
       </div>
       <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">

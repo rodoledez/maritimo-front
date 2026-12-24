@@ -62,7 +62,9 @@ export function AuthShell({
   return (
     <SidebarProvider>
       <AppSidebar links={links} />
-      <SidebarInset>
+      {/* min-w-0: sin él una tabla ancha estira el contenido más allá de la
+          pantalla en vez de scrollear dentro de su contenedor. */}
+      <SidebarInset className="min-w-0">
         <EnvIndicator />
         <AppHeader />
         <main
