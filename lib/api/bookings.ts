@@ -6,6 +6,7 @@ import {
 import { unwrapList, unwrapOne, unwrapPaginated } from "@/lib/api/_shared";
 import type {
   Booking,
+  BookingShipsgoStatus,
   PaginatedResponse,
   ShipmentTracking,
   StackingDaySchedule,
@@ -29,6 +30,8 @@ export type BookingListParams = {
   search?: string;
   /** Filtra por estado exacto. */
   status?: "Pendiente" | "Confirmado" | "Cancelado";
+  /** Filtra por `shipsgoStatus`; `NONE` = reservas que aún no lo tienen. */
+  shipsgoStatus?: BookingShipsgoStatus | "NONE";
 };
 
 /**
