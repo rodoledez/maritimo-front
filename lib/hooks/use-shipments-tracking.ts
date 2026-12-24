@@ -138,10 +138,12 @@ export function useActiveShipments(query: ActiveShipmentsQuery = {}) {
   });
 }
 
-export function useTrackingCarriers() {
+/** Catálogo de carriers de ShipsGo (consume el rate limit compartido). */
+export function useTrackingCarriers({ enabled = true } = {}) {
   return useQuery({
     queryKey: [...KEY, "carriers"] as const,
     queryFn: listTrackingCarriers,
+    enabled,
     staleTime: 5 * 60 * 1000,
   });
 }

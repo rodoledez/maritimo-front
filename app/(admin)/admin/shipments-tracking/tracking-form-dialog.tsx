@@ -30,7 +30,7 @@ import { useBookings } from "@/lib/hooks/use-bookings";
 import { useCreateShipmentTracking } from "@/lib/hooks/use-shipments-tracking";
 import { errorMessage } from "@/lib/utils/errors";
 
-import { isNoShipsgoIntegration } from "./_status";
+import { isMissingCarrierScac, isNoShipsgoIntegration } from "./_status";
 
 const schema = z.object({
   bookingId: z.string().min(1, "Debe seleccionar un booking"),
@@ -70,14 +70,15 @@ export function TrackingFormDialog({
     if (open) form.reset(empty);
   }, [open, form]);
 
-  // Se excluyen las reservas cuya naviera no se integra con ShipsGo y las que
-  // ya tienen seguimiento manual: el backend las rechaza con un 400.
+  // Se excluyen las reservas cuya naviera no se integra con ShipsGo o no tiene
+  // SCAC, y las que ya tienen seguimiento manual: el backend las rechaza con un 400.
   const trackeableBookings = useMemo(
     () =>
       bookings.filter(
         (b) =>
           b.status === "Confirmado" &&
           !isNoShipsgoIntegration(b.shipsgoStatus) &&
+          !isMissingCarrierScac(b.shipsgoStatus) &&
           b.trackingSource !== "MANUAL"
       ),
     [bookings]
