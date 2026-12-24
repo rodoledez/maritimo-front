@@ -405,6 +405,7 @@ export default function ReservasPage() {
         columns={columns}
         data={rows}
         isLoading={isLoading}
+        topScrollbar
         searchPlaceholder="Buscar por cliente, naviera, especie…"
         serverSearch={{
           value: searchRaw,
