@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useMemo } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2 } from "lucide-react";
@@ -26,8 +26,10 @@ import {
   FieldSectionTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { useTrackingCarriers } from "@/lib/hooks/use-shipments-tracking";
 import {
   useCreateShippingCompany,
   useUpdateShippingCompany,
@@ -50,6 +52,7 @@ const schema = z.object({
   description: z.string().optional().or(z.literal("")),
   active: z.boolean(),
   shipsgoIntegration: z.boolean(),
+  scacCode: z.string(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -64,6 +67,7 @@ const empty: FormValues = {
   description: "",
   active: true,
   shipsgoIntegration: true,
+  scacCode: "",
 };
 
 const FORM_ID = "shipping-company-form";
@@ -85,6 +89,31 @@ export function ShippingCompanyFormDialog({
   });
   const createMutation = useCreateShippingCompany();
   const updateMutation = useUpdateShippingCompany();
+  const carriersQuery = useTrackingCarriers({ enabled: open });
+  const [scacCode, shipsgoIntegration] = useWatch({
+    control: form.control,
+    name: ["scacCode", "shipsgoIntegration"],
+  });
+
+  const carrierOptions = useMemo(() => {
+    const options = (carriersQuery.data ?? []).flatMap((c) =>
+      c.scac
+        ? [
+            {
+              value: c.scac,
+              label: `${c.name} (${c.scac})${
+                c.status === "PASSIVE" ? " — sin rastreo" : ""
+              }`,
+            },
+          ]
+        : []
+    );
+    // El código guardado se muestra aunque el catálogo no cargue o ya no lo traiga.
+    if (scacCode && !options.some((o) => o.value === scacCode)) {
+      options.unshift({ value: scacCode, label: scacCode });
+    }
+    return [{ value: "", label: "Sin asignar" }, ...options];
+  }, [carriersQuery.data, scacCode]);
 
   useEffect(() => {
     if (open) {
@@ -100,6 +129,7 @@ export function ShippingCompanyFormDialog({
               description: editing.description ?? "",
               active: editing.active ?? true,
               shipsgoIntegration: editing.shipsgoIntegration ?? true,
+              scacCode: editing.scacCode ?? "",
             }
           : empty
       );
@@ -117,6 +147,7 @@ export function ShippingCompanyFormDialog({
       description: values.description || null,
       active: values.active,
       shipsgoIntegration: values.shipsgoIntegration,
+      scacCode: values.scacCode || null,
     };
     try {
       if (isEditing && editing) {
@@ -250,6 +281,48 @@ export function ShippingCompanyFormDialog({
                   )}
                 />
               </div>
+              <Controller
+                name="scacCode"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="naviera-scac">
+                      Carrier ShipsGo (SCAC)
+                    </FieldLabel>
+                    <SearchableSelect
+                      id="naviera-scac"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      aria-invalid={fieldState.invalid}
+                      searchPlaceholder="Buscar por nombre o SCAC…"
+                      emptyMessage={
+                        carriersQuery.isLoading
+                          ? "Cargando carriers…"
+                          : "Sin resultados"
+                      }
+                      options={carrierOptions}
+                    />
+                    {carriersQuery.isError ? (
+                      <FieldDescription className="text-destructive">
+                        No se pudo cargar el catálogo de ShipsGo. Cierra y
+                        vuelve a abrir para reintentar.
+                      </FieldDescription>
+                    ) : shipsgoIntegration && !scacCode ? (
+                      <FieldDescription className="text-destructive">
+                        Sin SCAC, las reservas de esta naviera no se registran
+                        en ShipsGo.
+                      </FieldDescription>
+                    ) : (
+                      <FieldDescription>
+                        Código con el que ShipsGo identifica a la naviera.
+                      </FieldDescription>
+                    )}
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
             </FieldGroup>
           </section>
 

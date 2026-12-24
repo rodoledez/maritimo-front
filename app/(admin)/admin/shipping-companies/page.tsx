@@ -152,6 +152,22 @@ export default function ShippingCompaniesPage() {
         },
       },
       {
+        accessorKey: "scacCode",
+        header: "SCAC",
+        cell: ({ row }) => {
+          const { scacCode, shipsgoIntegration } = row.original;
+          if (scacCode) return <span className="font-mono">{scacCode}</span>;
+          // Sólo es un problema si la naviera se integra con ShipsGo.
+          return shipsgoIntegration !== false ? (
+            <StatusBadge tone="danger" icon={null}>
+              Sin SCAC
+            </StatusBadge>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          );
+        },
+      },
+      {
         id: "actions",
         header: () => <span className="sr-only">Acciones</span>,
         enableSorting: false,

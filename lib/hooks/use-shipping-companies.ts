@@ -40,7 +40,11 @@ export function useUpdateShippingCompany() {
       id: ShippingCompany["id"];
       payload: Partial<ShippingCompanyPayload>;
     }) => updateShippingCompany(id, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      // El `shipsgoStatus` de las reservas depende del SCAC y del flag ShipsGo.
+      qc.invalidateQueries({ queryKey: ["bookings"] });
+    },
   });
 }
 

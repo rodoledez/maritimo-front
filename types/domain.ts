@@ -103,6 +103,12 @@ export type ShippingCompany = {
    * es el alta/baja de la naviera. El backend lo asume `true` si no se envía.
    */
   shipsgoIntegration: boolean;
+  /**
+   * SCAC del carrier de ShipsGo asociado (`MSCU`, `SG_TFEG`). Sin él, las
+   * reservas de una naviera integrada no se registran en ShipsGo y quedan como
+   * `NAVIERA_SIN_SCAC`.
+   */
+  scacCode?: string | null;
 };
 
 export type Port = {
@@ -186,13 +192,15 @@ export type ShipmentTrackingStatus =
 /**
  * Estado ShipsGo derivado que expone la reserva. Además de los estados reales
  * de ShipsGo puede traer `NAVIERA_NO_INTEGRADA` (la naviera del itinerario
- * tiene `shipsgoIntegration = false` y todavía no hay seguimiento manual) o
+ * tiene `shipsgoIntegration = false` y todavía no hay seguimiento manual),
+ * `NAVIERA_SIN_SCAC` (se integra, pero le falta el SCAC para registrarla) o
  * `null` (la naviera sí se integra, pero todavía no hay tracking). Con
  * seguimiento manual trae el estado de ese tracking (BOOKED, SAILING…).
  */
 export type BookingShipsgoStatus =
   | ShipmentTrackingStatus
-  | "NAVIERA_NO_INTEGRADA";
+  | "NAVIERA_NO_INTEGRADA"
+  | "NAVIERA_SIN_SCAC";
 
 /**
  * Origen del tracking. `MANUAL` = lo carga un operador a mano (naviera sin
@@ -363,6 +371,8 @@ export type TrackingCarrier = {
   scac?: string;
   code?: string;
   name: string;
+  /** ACTIVE = ShipsGo lo puede rastrear; PASSIVE = no. */
+  status?: "ACTIVE" | "PASSIVE";
 } & Record<string, unknown>;
 
 export type AlertLevel = "CRITICAL" | "DELAYED" | "NORMAL";
@@ -778,7 +788,8 @@ export type Booking = {
   /**
    * Último estado del tracking asociado (ShipsGo o manual). `null` = la naviera
    * se integra pero todavía no hay tracking; `NAVIERA_NO_INTEGRADA` = la
-   * naviera no se integra y aún no hay seguimiento manual.
+   * naviera no se integra y aún no hay seguimiento manual; `NAVIERA_SIN_SCAC` =
+   * no se puede registrar hasta asignar el SCAC a la naviera.
    */
   shipsgoStatus?: BookingShipsgoStatus | null;
   /**

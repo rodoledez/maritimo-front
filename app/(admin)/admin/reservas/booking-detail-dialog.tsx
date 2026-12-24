@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Bell, Loader2, MapPin, Pencil, Plus, Ship } from "lucide-react";
 import { toast } from "sonner";
 
@@ -41,6 +42,7 @@ import {
 import type { Booking, Facility } from "@/types/domain";
 import {
   isManualTracking,
+  isMissingCarrierScac,
   isNoShipsgoIntegration,
   shipmentStatusLabel,
   shipmentStatusTone,
@@ -177,6 +179,9 @@ export function BookingDetailDialog({
   // registrar en ShipsGo: en vez de integrar se ofrece el seguimiento manual
   // (el 400 del backend queda como red de seguridad).
   const noShipsgoIntegration = isNoShipsgoIntegration(booking.shipsgoStatus);
+  // Sin SCAC el backend responde 400. El botón se deja: tras asignarlo, la fila
+  // con la que se abrió el diálogo todavía puede decir NAVIERA_SIN_SCAC.
+  const missingScac = isMissingCarrierScac(booking.shipsgoStatus);
   const isConfirmed = booking.status === "Confirmado";
   // La integración con ShipsGo requiere además una reserva confirmada.
   const canIntegrate = isConfirmed && !noShipsgoIntegration;
@@ -461,6 +466,19 @@ export function BookingDetailDialog({
                       ? "La naviera de este itinerario no se integra con ShipsGo."
                       : "Esta reserva aún no está integrada con ShipsGo."}
                   </div>
+                  {missingScac ? (
+                    <p className="text-xs text-destructive">
+                      La naviera de este itinerario no tiene código SCAC.
+                      Asígnalo en{" "}
+                      <Link
+                        href="/admin/shipping-companies"
+                        className="font-medium underline underline-offset-2"
+                      >
+                        Navieras
+                      </Link>{" "}
+                      y luego integra la reserva.
+                    </p>
+                  ) : null}
                   {noShipsgoIntegration ? (
                     isConfirmed ? (
                       <>

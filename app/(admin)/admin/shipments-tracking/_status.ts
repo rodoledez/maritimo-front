@@ -14,6 +14,12 @@ import type {
  */
 export const NO_SHIPSGO_INTEGRATION = "NAVIERA_NO_INTEGRADA" as const;
 
+/**
+ * Tampoco es un estado de ShipsGo: la naviera se integra pero no tiene SCAC,
+ * así que la reserva no se puede registrar. En rojo porque hay que corregirlo.
+ */
+export const MISSING_CARRIER_SCAC = "NAVIERA_SIN_SCAC" as const;
+
 export const SHIPMENT_STATUS_LABEL: Record<BookingShipsgoStatus, string> = {
   NEW: "Nuevo",
   INPROGRESS: "En proceso",
@@ -24,6 +30,7 @@ export const SHIPMENT_STATUS_LABEL: Record<BookingShipsgoStatus, string> = {
   DISCHARGED: "Descargado",
   UNTRACKED: "Sin tracking",
   NAVIERA_NO_INTEGRADA: "Naviera no integrada",
+  NAVIERA_SIN_SCAC: "Naviera sin SCAC",
 };
 
 export const SHIPMENT_STATUS_TONE: Record<BookingShipsgoStatus, StatusTone> = {
@@ -36,6 +43,7 @@ export const SHIPMENT_STATUS_TONE: Record<BookingShipsgoStatus, StatusTone> = {
   DISCHARGED: "success",
   UNTRACKED: "danger",
   NAVIERA_NO_INTEGRADA: "neutral",
+  NAVIERA_SIN_SCAC: "danger",
 };
 
 export const CONTAINER_STATUS_LABEL: Record<ShipsgoContainerStatus, string> = {
@@ -92,6 +100,13 @@ export function isNoShipsgoIntegration(
   status: BookingShipsgoStatus | null | undefined
 ): boolean {
   return status === NO_SHIPSGO_INTEGRATION;
+}
+
+/** Falta el SCAC de la naviera: no se registra en ShipsGo hasta asignarlo. */
+export function isMissingCarrierScac(
+  status: BookingShipsgoStatus | null | undefined
+): boolean {
+  return status === MISSING_CARRIER_SCAC;
 }
 
 /** Tracking cargado a mano por un operador (naviera sin integración ShipsGo). */
