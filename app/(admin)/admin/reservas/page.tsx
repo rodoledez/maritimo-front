@@ -26,6 +26,13 @@ import { StatusBadge } from "@/components/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -46,10 +53,11 @@ import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { eventTypeLabel } from "@/lib/notifications/constants";
 import { errorMessage } from "@/lib/utils/errors";
 import { formatDateTime } from "@/lib/utils/format";
-import type { Booking } from "@/types/domain";
+import type { Booking, BookingShipsgoStatus } from "@/types/domain";
 
 import {
   isNoShipsgoIntegration,
+  SHIPMENT_STATUS_LABEL,
   shipmentStatusLabel,
   shipmentStatusTone,
 } from "../shipments-tracking/_status";
@@ -63,6 +71,17 @@ const BOOKING_FILTER_OPTIONS: FilterOption<BookingFilter>[] = [
   { value: "Pendiente", label: "Pendientes" },
   { value: "Confirmado", label: "Confirmadas" },
   { value: "Cancelado", label: "Canceladas" },
+];
+
+type ShipsgoFilter = "all" | "NONE" | BookingShipsgoStatus;
+
+const SHIPSGO_FILTER_OPTIONS: FilterOption<ShipsgoFilter>[] = [
+  { value: "all", label: "Todos" },
+  // Las filas que la columna ShipsGo muestra como "—".
+  { value: "NONE", label: "Sin integrar" },
+  ...(
+    Object.entries(SHIPMENT_STATUS_LABEL) as [BookingShipsgoStatus, string][]
+  ).map(([value, label]) => ({ value, label })),
 ];
 
 import { BookingCancelDialog } from "./booking-cancel-dialog";
@@ -81,12 +100,14 @@ export default function ReservasPage() {
   const [searchRaw, setSearchRaw] = useState("");
   const search = useDebouncedValue(searchRaw.trim(), 350);
   const [statusFilter, setStatusFilter] = useState<BookingFilter>("all");
+  const [shipsgoFilter, setShipsgoFilter] = useState<ShipsgoFilter>("all");
 
   const { data, isLoading, error, refetch, isFetching } = useBookingsPage({
     page: pageIndex + 1,
     pageSize,
     search: search || undefined,
     status: statusFilter === "all" ? undefined : statusFilter,
+    shipsgoStatus: shipsgoFilter === "all" ? undefined : shipsgoFilter,
   });
 
   const rows = data?.rows ?? [];
@@ -412,16 +433,40 @@ export default function ReservasPage() {
           </Button>
         }
         toolbarRight={
-          <FilterPopover
-            label="Estado"
-            value={statusFilter}
-            defaultValue="all"
-            options={BOOKING_FILTER_OPTIONS}
-            onChange={(value) => {
-              setStatusFilter(value);
-              setPageIndex(0);
-            }}
-          />
+          <>
+            <Select
+              value={shipsgoFilter}
+              onValueChange={(value) => {
+                setShipsgoFilter(value as ShipsgoFilter);
+                setPageIndex(0);
+              }}
+            >
+              <SelectTrigger
+                className="w-60"
+                aria-label="Filtrar por estado ShipsGo"
+              >
+                <span className="text-muted-foreground">ShipsGo:</span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SHIPSGO_FILTER_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FilterPopover
+              label="Estado"
+              value={statusFilter}
+              defaultValue="all"
+              options={BOOKING_FILTER_OPTIONS}
+              onChange={(value) => {
+                setStatusFilter(value);
+                setPageIndex(0);
+              }}
+            />
+          </>
         }
         emptyState={
           <div className="flex flex-col items-center gap-3 text-muted-foreground">
